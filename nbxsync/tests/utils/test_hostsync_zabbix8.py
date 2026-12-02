@@ -91,3 +91,24 @@ class HostSyncZabbix8TestCase(TestCase):
         sync.verify_hostinterfaces()
         api.hostinterface.get.assert_not_called()
         api.hostinterface.delete.assert_not_called()
+
+
+class LocationTagsTestCase(TestCase):
+    def test_location_tags(self):
+        from dcim.models import Region
+
+        from nbxsync.settings import PluginSettingsModel
+        from nbxsync.utils.location_tags import get_location_tags
+
+        device = create_test_device(name='Loc Device')
+        region = Region.objects.create(name='Praha', slug='praha')
+        device.site.region = region
+        device.site.save()
+
+        self.assertEqual(get_location_tags(device, PluginSettingsModel()), [])
+
+        tags = get_location_tags(device, PluginSettingsModel(attach_location_tags=True))
+        tags_by_name = {tag['tag']: tag['value'] for tag in tags}
+        self.assertEqual(tags_by_name['nb_site'], device.site.name)
+        self.assertEqual(tags_by_name['nb_region'], 'Praha')
+        self.assertNotIn('nb_location', tags_by_name)  # no location set -> no empty tag

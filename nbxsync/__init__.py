@@ -144,6 +144,15 @@ class nbxSync(PluginConfig):
         'objtag_id': 'nb_id',
         'custom_field_hostname': '',
         'custom_field_display_name': '',
+        'attach_location_tags': False,
+        'location_tags': {
+            'nb_site': 'site.name',
+            'nb_region': 'site.region.name',
+            'nb_sitegroup': 'site.group.name',
+            'nb_location': 'location.name',
+            'nb_tenant': 'tenant.name',
+            'nb_role': 'role.name',
+        },
         'form_defaults': {},
         'default_zabbixserver': '',
     }

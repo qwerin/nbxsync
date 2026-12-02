@@ -11,6 +11,7 @@ from nbxsync.choices.syncsot import SyncSOT
 from nbxsync.choices.zabbixstatus import ZabbixHostStatus
 from nbxsync.models import ZabbixHostInterface, ZabbixMaintenance, ZabbixMaintenancePeriod, ZabbixMaintenanceObjectAssignment
 from nbxsync.utils.sync.hostinterfacesync import HostInterfaceSync
+from nbxsync.utils.location_tags import get_location_tags
 from nbxsync.utils.zabbixversion import supports_hostinterface_api
 
 
@@ -325,6 +326,10 @@ class HostSync(ZabbixSyncBase):
         if self.pluginsettings.attach_objtag:
             result.append({'tag': self.pluginsettings.objtag_type, 'value': str(type(self.obj.assigned_object).__name__).lower()})
             result.append({'tag': self.pluginsettings.objtag_id, 'value': str(self.obj.assigned_object.id)})
+
+        # Location tags (site, region, ...) unless the same tag is already set explicitly
+        explicit_tags = {tag['tag'] for tag in result}
+        result.extend(tag for tag in get_location_tags(self.obj.assigned_object, self.pluginsettings) if tag['tag'] not in explicit_tags)
 
         return {'tags': result}
 

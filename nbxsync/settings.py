@@ -192,6 +192,19 @@ class PluginSettingsModel(BaseModel):
     custom_field_hostname: str = Field(default='')
     custom_field_display_name: str = Field(default='')
 
+    # Location tags: {'<zabbix tag>': '<attribute path on the Device/VM>'}; used for per-site grouping, actions and services
+    attach_location_tags: bool = Field(default=False)
+    location_tags: Dict[str, str] = Field(
+        default_factory=lambda: {
+            'nb_site': 'site.name',
+            'nb_region': 'site.region.name',
+            'nb_sitegroup': 'site.group.name',
+            'nb_location': 'location.name',
+            'nb_tenant': 'tenant.name',
+            'nb_role': 'role.name',
+        }
+    )
+
     # Form pre-fill: {'<model name>': {'<field>': <value>}}, e.g. {'zabbixhostinterface': {'snmp_version': 3}}
     form_defaults: Dict[str, Dict[str, Any]] = Field(default_factory=dict)
     # Name of the Zabbix Server preselected in forms when it can't be derived otherwise

@@ -224,6 +224,25 @@ To support more device types or vendor-specific role names, add their NetBox rol
 
 Existing Zabbix dependencies whose descriptions do not match the managed parent trigger descriptions are preserved. Dependencies matching the managed parent trigger descriptions are replaced with the current cabling-derived parent triggers.
 
+#### Site fallback (site outages)
+
+Cabling in NetBox is often incomplete, and devices such as servers or printers have no dependency level. When a whole site goes down, those devices all raise their own problems. The site fallback handles this:
+
+| Key        | Default | Description |
+|------------|---------|-------------|
+| `site_fallback` | `False` | Devices without a cable path to a higher-level device depend on the **top-level** devices (e.g. gateways/firewalls) of their own site |
+| `site_fallback_trigger_description` | `''` | Trigger of devices whose role is in **no** level (e.g. `Unavailable by ICMP ping`). Empty: such devices are not managed |
+
+```python
+'trigger_dependencies': {
+    'enabled': True,
+    'site_fallback': True,
+    'site_fallback_trigger_description': 'Unavailable by ICMP ping',
+},
+```
+
+A cable-derived parent always wins over the site fallback. Zabbix suppresses a dependent trigger when **any** of its parent triggers is in a problem state, so with redundant gateways a child is suppressed as soon as one gateway is down.
+
 ### no_alerting_tag
 
 This defines the tag to be set when a host has the 'enabled_no_alerting' status. Use just a string value with no ${ } around the tag. Defaults to 'NO_ALERTING'.
@@ -269,6 +288,49 @@ These tags allow you to navigate from a Zabbix host back to the corresponding  N
 
 ### custom_field_hostname and custom_field_display_name
 You can use these fields to map the connection between NetBox and the Zabbix hostname and display name. The device name is used as the default.
+
+### attach_location_tags and location_tags
+
+When `attach_location_tags` is `True`, every host gets tags describing where it lives in NetBox. Use them in Zabbix to filter problems per site, in action conditions (`Tag nb_site equals ...`), in event correlation and in service problem tags.
+
+`location_tags` maps the Zabbix tag name to an attribute path on the Device / Virtual Machine. Empty values are skipped and tags assigned explicitly (Zabbix Tag assignments) win.
+
+```python
+'attach_location_tags': True,
+'location_tags': {
+    'nb_site': 'site.name',
+    'nb_region': 'site.region.name',
+    'nb_sitegroup': 'site.group.name',
+    'nb_location': 'location.name',
+    'nb_tenant': 'tenant.name',
+    'nb_role': 'role.name',
+},
+```
+
+### form_defaults and default_zabbixserver
+
+Pre-fill the forms of new objects, so recurring values don't have to be typed again.
+
+- `default_zabbixserver`: the name of the Zabbix Server to preselect. Without it, the server of the object's only Zabbix Server Assignment is used, or the only Zabbix Server if exactly one exists.
+- `form_defaults`: per model (lower-case model name), the initial value of form fields. Values passed in the URL and NetBox's **Clone** button take precedence.
+
+```python
+'default_zabbixserver': 'Zabbix Prod',
+'form_defaults': {
+    'zabbixhostinterface': {
+        'type': 2,                       # SNMP
+        'snmp_version': 3,
+        'snmpv3_security_name': 'monitoring',
+        'snmpv3_security_level': 2,      # authPriv
+        'snmpv3_authentication_protocol': 3,  # SHA256
+        'snmpv3_privacy_protocol': 3,        # AES256
+        'snmp_pushcommunity': False,
+    },
+    'zabbixserverassignment': {'sync_enabled': True},
+},
+```
+
+New host interfaces also get the primary IP of the Device / VM, and the port of the interface type (Agent 10050, SNMP 161, IPMI 623, JMX 12345) when the port is left empty or **Use default** is ticked. All models support NetBox's **Clone** button (secrets such as passphrases and PSKs are not cloned).
 
 ## Enabling and Disabling Synchronization
 

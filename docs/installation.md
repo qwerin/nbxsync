@@ -11,7 +11,7 @@ Also, replace `netbox_secrets` with `nbxsync` obviously.
 
 - NetBox >= 4.x
 - Python >= 3.8
-- Zabbix server >= 7.0
+- Zabbix server >= 7.0 (7.0, 7.2, 7.4 and 8.0 are supported)
 
 In order to install NetBox, please see [their installation instructions](https://netboxlabs.com/docs/netbox/installation/). Once you have a working Netbox installation, proceed with the steps below.
 

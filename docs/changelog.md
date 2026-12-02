@@ -160,3 +160,19 @@ None
 [#98]: https://github.com/OpensourceICTSolutions/nbxsync/issues/98
 [#100]: https://github.com/OpensourceICTSolutions/nbxsync/issues/100
 [#107]: https://github.com/OpensourceICTSolutions/nbxsync/issues/107
+
+## [Unreleased]
+
+### New features
+
+- Zabbix 8.0 support: host interfaces are synced through `host.update` (Zabbix 8.0 removed `hostinterface.create/update/delete`); requires `zabbix_utils>=2.0.5`
+- SNMP `retries` interface setting (Zabbix 8.0+)
+- Form defaults: preselected Zabbix Server, configurable `form_defaults`, primary IP pre-fill, NetBox **Clone** support on all models
+- Optional location tags on hosts (`attach_location_tags`, `location_tags`): `nb_site`, `nb_region`, `nb_tenant`, ...
+- Trigger dependencies: `site_fallback` so a site outage only raises the gateway problem
+
+### Bug fixes
+
+- Host interface form preselected the Zabbix Server Assignment ID instead of the Zabbix Server ID
+- "Use default" port didn't follow a change of the interface type
+- SNMP details read from Zabbix used wrong keys (`contextname`, `securityname`, `max_repetitions`) and string values

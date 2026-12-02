@@ -113,6 +113,8 @@ class nbxSync(PluginConfig):
         },
         'trigger_dependencies': {
             'enabled': False,
+            'site_fallback': False,
+            'site_fallback_trigger_description': '',
             'levels': [
                 {
                     'name': 'access_point',

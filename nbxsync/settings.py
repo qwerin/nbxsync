@@ -99,6 +99,12 @@ class TriggerDependencyConfig(BaseModel):
         ]
     )
 
+    # Site fallback: devices without a (complete) cable path to a higher level depend on the top-level devices
+    # (e.g. gateways) of the same site, so a site outage only raises the gateway problem
+    site_fallback: bool = Field(default=False)
+    # Trigger used for devices whose role is not in any level (servers, printers, ...); empty = don't manage those
+    site_fallback_trigger_description: str = Field(default='')
+
     @field_validator('levels', mode='before')
     def validate_levels(cls, v):
         if not isinstance(v, list) or not v:

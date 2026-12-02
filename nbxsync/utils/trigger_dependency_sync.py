@@ -2,7 +2,9 @@ import logging
 
 from django.contrib.contenttypes.models import ContentType
 
-from dcim.models import Interface
+from types import SimpleNamespace
+
+from dcim.models import Device, Interface
 from dcim.utils import decompile_path_node
 
 from nbxsync.models import ZabbixServerAssignment
@@ -46,6 +48,45 @@ def get_dependency_level(device, trigger_config=None):
             return index, level
 
     return None, None
+
+
+FALLBACK_LEVEL_INDEX = -1
+
+
+def get_effective_level(device, trigger_config=None):
+    """Like get_dependency_level, but devices without a level get the site-fallback pseudo level (index -1), if configured."""
+    trigger_config = trigger_config or get_plugin_settings().trigger_dependencies
+    index, level = get_dependency_level(device, trigger_config=trigger_config)
+    if index is not None:
+        return index, level
+
+    description = getattr(trigger_config, 'site_fallback_trigger_description', '')
+    if getattr(trigger_config, 'site_fallback', False) and description:
+        return FALLBACK_LEVEL_INDEX, SimpleNamespace(name='site_fallback', roles=[], trigger_description=description)
+
+    return None, None
+
+
+def get_site_devices(device):
+    site_id = getattr(device, 'site_id', None)
+    if not site_id:
+        return []
+    return list(Device.objects.filter(site_id=site_id).exclude(pk=device.pk).select_related('role'))
+
+
+def get_site_fallback_parents(child, child_level_index, trigger_config):
+    """The devices on the child's site with the highest dependency level (above the child's level)."""
+    candidates = []
+    for device in get_site_devices(child):
+        index, _ = get_dependency_level(device, trigger_config=trigger_config)
+        if index is not None and index > child_level_index:
+            candidates.append((index, device))
+
+    if not candidates:
+        return []
+
+    top_index = max(index for index, _ in candidates)
+    return [device for index, device in candidates if index == top_index]
 
 
 def get_managed_trigger_descriptions(trigger_config=None):
@@ -112,7 +153,7 @@ def get_connected_devices(device):
 
 def get_parent_devices(child, trigger_config=None):
     trigger_config = trigger_config or get_plugin_settings().trigger_dependencies
-    child_level_index, _ = get_dependency_level(child, trigger_config=trigger_config)
+    child_level_index, _ = get_effective_level(child, trigger_config=trigger_config)
     if child_level_index is None:
         return []
 
@@ -121,6 +162,9 @@ def get_parent_devices(child, trigger_config=None):
         remote_level_index, _ = get_dependency_level(remote_device, trigger_config=trigger_config)
         if remote_level_index is not None and remote_level_index > child_level_index:
             parents.append(remote_device)
+
+    if not parents and getattr(trigger_config, 'site_fallback', False):
+        parents = get_site_fallback_parents(child, child_level_index, trigger_config)
 
     return parents
 
@@ -132,10 +176,22 @@ def get_child_devices(parent, trigger_config=None):
         return []
 
     children = []
+    seen_ids = set()
     for remote_device in get_connected_devices(parent):
         remote_level_index, _ = get_dependency_level(remote_device, trigger_config=trigger_config)
         if remote_level_index is not None and remote_level_index < parent_level_index:
             children.append(remote_device)
+            seen_ids.add(getattr(remote_device, 'pk', None))
+
+    # Site fallback: any lower-level device on the same site may depend on this one (its own parents are resolved per child)
+    if getattr(trigger_config, 'site_fallback', False):
+        for remote_device in get_site_devices(parent):
+            if remote_device.pk in seen_ids:
+                continue
+            remote_level_index, _ = get_effective_level(remote_device, trigger_config=trigger_config)
+            if remote_level_index is not None and remote_level_index < parent_level_index:
+                children.append(remote_device)
+                seen_ids.add(remote_device.pk)
 
     return children
 
@@ -183,7 +239,7 @@ def sync_device_trigger_dependencies(device):
         logger.debug('Skipping trigger dependency sync for unsupported object type: %s', device)
         return []
 
-    device_level_index, _ = get_dependency_level(device, trigger_config=trigger_config)
+    device_level_index, _ = get_effective_level(device, trigger_config=trigger_config)
     if device_level_index is None:
         logger.debug('Skipping trigger dependency sync for unsupported role on %s.', device)
         return []
@@ -229,7 +285,7 @@ def _sync_child_dependencies(children, trigger_config=None):
 
 def _prepare_child_dependency_sync(child, trigger_config=None):
     trigger_config = trigger_config or get_plugin_settings().trigger_dependencies
-    child_level_index, child_level = get_dependency_level(child, trigger_config=trigger_config)
+    child_level_index, child_level = get_effective_level(child, trigger_config=trigger_config)
     if child_level_index is None:
         logger.debug('Skipping dependency sync for unsupported child role on %s.', child)
         return []

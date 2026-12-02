@@ -167,7 +167,7 @@ class ZabbixHostInterfaceAssignmentTestCase(
         """
         When exactly one ZabbixServerAssignment exists for the provided
         (assigned_object_type, assigned_object_id), the form should prefill
-        initial['zabbixserver'] with that assignment's id.
+        initial['zabbixserver'] with that assignment's Zabbix Server.
         """
         device = self.devices[0]
         ct = ContentType.objects.get_for_model(Device)
@@ -185,9 +185,8 @@ class ZabbixHostInterfaceAssignmentTestCase(
             }
         )
 
-        # IMPORTANT: the code sets initial['zabbixserver'] = assignment.id (assignment PK),
-        # not the ZabbixServer PK.
-        self.assertEqual(form.initial.get('zabbixserver'), assignment.id)
+        # The Zabbix Server of the assignment is preselected (not the assignment PK)
+        self.assertEqual(form.initial.get('zabbixserver'), assignment.zabbixserver_id)
 
     def test_form_prefill_no_zabbixserverassignment_does_not_set_initial(self):
         """

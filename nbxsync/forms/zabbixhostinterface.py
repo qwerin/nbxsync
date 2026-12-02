@@ -13,14 +13,22 @@ from ipam.models import IPAddress
 
 from nbxsync.choices import IPMIAuthTypeChoices, IPMIPrivilegeChoices, ZabbixHostInterfaceTypeChoices, ZabbixInterfaceTypeChoices, ZabbixInterfaceUseChoices, ZabbixTLSChoices
 from nbxsync.constants.assignment_type_to_field import ASSIGNMENT_TYPE_TO_FIELD, ASSIGNMENT_TYPE_TO_FIELD_NBOBJS
-from nbxsync.models import ZabbixHostInterface, ZabbixServer, ZabbixServerAssignment, ZabbixConfigurationGroup
+from nbxsync.models import ZabbixHostInterface, ZabbixServer, ZabbixConfigurationGroup
 from nbxsync.models.zabbixproxy import default_tls_accept
+from nbxsync.forms.mixins import FormDefaultsMixin
 
 __all__ = ('ZabbixHostInterfaceForm', 'ZabbixHostInterfaceFilterForm', 'ZabbixHostInterfaceBulkEditForm')
 logger = logging.getLogger(__name__)
 
+DEFAULT_PORTS = {
+    ZabbixHostInterfaceTypeChoices.AGENT: 10050,
+    ZabbixHostInterfaceTypeChoices.SNMP: 161,
+    ZabbixHostInterfaceTypeChoices.IPMI: 623,
+    ZabbixHostInterfaceTypeChoices.JMX: 12345,
+}
 
-class ZabbixHostInterfaceForm(NetBoxModelForm):
+
+class ZabbixHostInterfaceForm(FormDefaultsMixin, NetBoxModelForm):
     zabbixserver = DynamicModelChoiceField(queryset=ZabbixServer.objects.all(), required=True, selector=True, label=_('Zabbix Server'))
     ip = DynamicModelChoiceField(queryset=IPAddress.objects.all(), required=False, selector=True, label=_('IP Address'))
 
@@ -29,7 +37,7 @@ class ZabbixHostInterfaceForm(NetBoxModelForm):
     virtualmachine = DynamicModelChoiceField(queryset=VirtualMachine.objects.all(), required=False, selector=True, label=_('Virtual Machine'))
     zabbixconfigurationgroup = DynamicModelChoiceField(queryset=ZabbixConfigurationGroup.objects.all(), required=False, selector=True, label=_('Zabbix Configuration Group'))
 
-    port = forms.IntegerField(required=True, label=_('Port number'), help_text=_('10050 for Agent'))
+    port = forms.IntegerField(required=False, min_value=0, max_value=65535, label=_('Port number'), help_text=_('Leave empty to use the default port of the interface type (Agent 10050, SNMP 161, IPMI 623, JMX 12345)'))
 
     tls_connect = forms.TypedChoiceField(choices=ZabbixTLSChoices, required=False, coerce=int, label=_('Connections to agent'))
     tls_accept = forms.TypedMultipleChoiceField(choices=ZabbixTLSChoices, required=False, coerce=int, initial=default_tls_accept, label=_('Connections from agent'))
@@ -44,6 +52,8 @@ class ZabbixHostInterfaceForm(NetBoxModelForm):
     ipmi_password = forms.CharField(required=False, label=_('Password'), widget=forms.PasswordInput(render_value=True))
     snmp_pushcommunity = forms.BooleanField(required=False, label=_('Push SNMP Community'), help_text=_('Should the SNMP Credentials be pushed from NetBox or should the existing Zabbix macro be used?'))
     snmp_max_repetitions = forms.IntegerField(initial=10, required=False, validators=[MinValueValidator(0), MaxValueValidator(100)], label=_('SNMP Max repetitions'), help_text='Max repetition value for native SNMP bulk requests (0-100)')
+
+    snmp_retries = forms.IntegerField(initial=5, required=False, validators=[MinValueValidator(0), MaxValueValidator(100)], label=_('SNMP Retries'), help_text=_('Number of SNMP retries (0-100). Only used with Zabbix 8.0 and newer.'))
 
     snmpv3_authentication_passphrase = forms.CharField(required=False, label=_('Authentication passphrase'), widget=forms.PasswordInput(render_value=True))
     snmpv3_privacy_passphrase = forms.CharField(required=False, label=_('Privacy passphrase '), widget=forms.PasswordInput(render_value=True))
@@ -86,6 +96,7 @@ class ZabbixHostInterfaceForm(NetBoxModelForm):
             'snmp_usebulk',
             'snmp_pushcommunity',
             'snmp_max_repetitions',
+            'snmp_retries',
             'snmpv3_context_name',
             'snmpv3_security_name',
             'snmpv3_security_level',
@@ -128,6 +139,7 @@ class ZabbixHostInterfaceForm(NetBoxModelForm):
             'snmp_usebulk',
             'snmp_community',
             'snmp_max_repetitions',
+            'snmp_retries',
             'snmp_pushcommunity',
             'snmpv3_context_name',
             'snmpv3_security_name',
@@ -170,18 +182,30 @@ class ZabbixHostInterfaceForm(NetBoxModelForm):
                 logger.debug('Prefill error (assigned_object_type=%s, assigned_object_id=%s): %s', initial.get('assigned_object_type'), initial.get('assigned_object_id'), e)
                 pass
 
-            # If there is only 1 ZabbixServerAssignment, set it as the default
-            # If there are more, exceptions will be thrown: catch them (and ignore!)
-            try:
-                assignment = ZabbixServerAssignment.objects.get(assigned_object_type=initial['assigned_object_type'], assigned_object_id=initial['assigned_object_id'])
-                initial['zabbixserver'] = assignment.id
-            except ZabbixServerAssignment.DoesNotExist:
-                pass  # no assignment
-            except ZabbixServerAssignment.MultipleObjectsReturned:
-                pass  # more than one found, wont do anything
-
         kwargs['initial'] = initial
         super().__init__(*args, **kwargs)
+
+    def _default_port(self):
+        try:
+            return DEFAULT_PORTS.get(int(self.data.get('type') or self.initial.get('type') or ZabbixHostInterfaceTypeChoices.AGENT))
+        except (TypeError, ValueError):
+            return None
+
+    def clean_port(self):
+        port = self.cleaned_data.get('port')
+        use_default = str(self.data.get('use_defaultport', '')).lower() in ('on', 'true', '1')
+
+        if use_default or port in (None, ''):
+            default_port = self._default_port()
+            if default_port is not None:
+                return default_port
+            if port in (None, ''):
+                raise forms.ValidationError(_('A port number is required for this interface type.'))
+        return port
+
+    def clean_snmp_retries(self):
+        retries = self.cleaned_data.get('snmp_retries')
+        return 5 if retries in (None, '') else retries
 
     def clean(self):
         super().clean()

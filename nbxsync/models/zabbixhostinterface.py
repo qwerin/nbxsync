@@ -4,6 +4,7 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
@@ -64,6 +65,7 @@ class ZabbixHostInterface(SyncInfoModel, NetBoxModel):
     snmp_version = models.IntegerField(choices=ZabbixHostInterfaceSNMPVersionChoices, default=ZabbixHostInterfaceSNMPVersionChoices.SNMPV2, blank=True, null=True, verbose_name=_('SNMP Version'))
     snmp_usebulk = models.BooleanField(default=True, verbose_name=_('SNMP Combined requests'))
     snmp_max_repetitions = models.PositiveBigIntegerField(default=10, verbose_name=_('Max repetitions'))
+    snmp_retries = models.PositiveSmallIntegerField(default=5, validators=[MinValueValidator(0), MaxValueValidator(100)], verbose_name=_('Retries'), help_text=_('Number of SNMP retries (0-100). Zabbix 8.0 and newer only.'))
 
     # SNMPv1/2-specific fields
     snmp_community = models.CharField(max_length=75, blank=True, verbose_name=_('SNMPv1/2 Community'))
@@ -88,6 +90,35 @@ class ZabbixHostInterface(SyncInfoModel, NetBoxModel):
 
     def __str__(self):
         return f'Hostinterface {self.get_type_display()} on {self.zabbixserver} ({self.assigned_object or "Unassigned"})'
+
+    clone_fields = (
+        'zabbixserver',
+        'zabbixconfigurationgroup',
+        'type',
+        'useip',
+        'interface_type',
+        'dns',
+        'port',
+        'tls_connect',
+        'tls_accept',
+        'tls_issuer',
+        'tls_subject',
+        'tls_psk_identity',
+        'snmp_version',
+        'snmp_usebulk',
+        'snmp_max_repetitions',
+        'snmp_retries',
+        'snmp_community',
+        'snmp_pushcommunity',
+        'snmpv3_context_name',
+        'snmpv3_security_name',
+        'snmpv3_security_level',
+        'snmpv3_authentication_protocol',
+        'snmpv3_privacy_protocol',
+        'ipmi_authtype',
+        'ipmi_privilege',
+        'ipmi_username',
+    )
 
     class Meta:
         verbose_name = 'Zabbix Host Interface'

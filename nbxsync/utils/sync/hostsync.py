@@ -11,6 +11,7 @@ from nbxsync.choices.syncsot import SyncSOT
 from nbxsync.choices.zabbixstatus import ZabbixHostStatus
 from nbxsync.models import ZabbixHostInterface, ZabbixMaintenance, ZabbixMaintenancePeriod, ZabbixMaintenanceObjectAssignment
 from nbxsync.utils.sync.hostinterfacesync import HostInterfaceSync
+from nbxsync.utils.zabbixversion import supports_hostinterface_api
 
 
 class HostSync(ZabbixSyncBase):
@@ -486,6 +487,10 @@ class HostSync(ZabbixSyncBase):
         if not self.obj.hostid:
             return
 
+        # Zabbix >= 8.0: the full interface set (incl. the 'main' flags) is pushed at once by sync_hostinterfaces()
+        if not supports_hostinterface_api(self.api):
+            return
+
         hostid = str(int(self.obj.hostid))
         netbox_hostinterfaces = self.context.get('all_objects', {}).get('hostinterfaces', [])
         zabbix_hostinterfaces = self.api.hostinterface.get(hostids=hostid)
@@ -561,17 +566,112 @@ class HostSync(ZabbixSyncBase):
         if not self.obj.hostid:
             return {}
 
+        # Zabbix >= 8.0: host.update(interfaces=...) replaces the full set, so stale interfaces are already gone
+        if not supports_hostinterface_api(self.api):
+            return {}
+
         # Extract the currently expected interfaces
         expected_hostinterfaces = self.context.get('all_objects', {}).get('hostinterfaces', [])
         expected_ids = {int(expected_hostinterface.interfaceid) for expected_hostinterface in expected_hostinterfaces}
 
         # Get currently assigned hostinterface from Zabbix
-        current_hostinterfaces = self.api.hostinterface.get(output=['extend'], hostids=self.obj.hostid)
+        current_hostinterfaces = self.api.hostinterface.get(output=['interfaceid'], hostids=self.obj.hostid)
         current_ids = {int(current_hostinterface['interfaceid']) for current_hostinterface in current_hostinterfaces}
 
         to_be_deleted = current_ids - expected_ids
         for id_to_delete in to_be_deleted:
             self.api.hostinterface.delete(id_to_delete)
+
+    # Fields of a Zabbix interface used to match a newly created interface back to its NetBox object
+    _MATCH_FIELDS = ('type', 'main', 'useip', 'ip', 'dns', 'port')
+
+    @classmethod
+    def _interface_signature(cls, data):
+        return tuple(str(data.get(field, '')) for field in cls._MATCH_FIELDS)
+
+    def sync_hostinterfaces(self):
+        """
+        Zabbix >= 8.0 removed hostinterface.create/update/delete: push the complete interface set with host.update.
+
+        Returns False when the connected Zabbix still has the hostinterface API, so the caller uses the per-interface sync.
+        """
+        if supports_hostinterface_api(self.api):
+            return False
+
+        if not self.obj.hostid:
+            return True
+
+        hostid = str(int(self.obj.hostid))
+        netbox_hostinterfaces = sorted(
+            self.context.get('all_objects', {}).get('hostinterfaces', []),
+            key=lambda hostinterface: (-int(hostinterface.interface_type == 1), hostinterface.type, hostinterface.id),
+        )
+        current = self.api.hostinterface.get(hostids=hostid, output='extend')
+        current_by_id = {str(zabbix_hostinterface['interfaceid']): zabbix_hostinterface for zabbix_hostinterface in current}
+        zabbix_is_sot = getattr(self.pluginsettings.sot, 'hostinterface', None) == SyncSOT.ZABBIX
+
+        payload = []
+        pending = []  # NetBox interfaces without (valid) interfaceid
+        main_types = set()
+
+        for netbox_hostinterface in netbox_hostinterfaces:
+            interfaceid = str(int(netbox_hostinterface.interfaceid)) if netbox_hostinterface.interfaceid else None
+            if interfaceid and interfaceid not in current_by_id:
+                interfaceid = None  # Stale reference
+
+            if interfaceid and zabbix_is_sot:
+                # Zabbix is the source of truth: keep the Zabbix definition, update NetBox from it
+                HostInterfaceSync(self.api, netbox_hostinterface, hostid=hostid).sync_from_zabbix(current_by_id[interfaceid])
+                params = {key: value for key, value in current_by_id[interfaceid].items() if key in ('interfaceid', 'type', 'main', 'useip', 'ip', 'dns', 'port', 'details')}
+            else:
+                params = HostInterfaceSync(self.api, netbox_hostinterface, hostid=hostid).get_create_params()
+                if not params:
+                    continue
+                params.pop('hostid', None)
+                if interfaceid:
+                    params['interfaceid'] = interfaceid
+                else:
+                    pending.append((netbox_hostinterface, params))
+
+            # Zabbix requires exactly one main interface per type
+            interface_type = int(params['type'])
+            if int(params.get('main', 0)) == 1:
+                if interface_type in main_types:
+                    params['main'] = 0
+                else:
+                    main_types.add(interface_type)
+            payload.append(params)
+
+        for params in payload:
+            if int(params['type']) not in main_types:
+                params['main'] = 1
+                main_types.add(int(params['type']))
+
+        try:
+            self.api.host.update(hostid=hostid, interfaces=payload)
+        except Exception as err:
+            for netbox_hostinterface in netbox_hostinterfaces:
+                netbox_hostinterface.update_sync_info(success=False, message=f'Host interface sync failed: {err}')
+            raise RuntimeError(f'Failed to sync host interfaces of host {hostid}: {err}')
+
+        # Map newly created interfaces back to their NetBox objects
+        claimed = {str(params['interfaceid']) for params in payload if params.get('interfaceid')}
+        if pending:
+            refreshed = self.api.hostinterface.get(hostids=hostid, output='extend')
+            for netbox_hostinterface, params in pending:
+                signature = self._interface_signature(params)
+                for zabbix_hostinterface in refreshed:
+                    zabbix_interfaceid = str(zabbix_hostinterface['interfaceid'])
+                    if zabbix_interfaceid not in claimed and self._interface_signature(zabbix_hostinterface) == signature:
+                        claimed.add(zabbix_interfaceid)
+                        netbox_hostinterface.interfaceid = int(zabbix_interfaceid)
+                        netbox_hostinterface.save(update_fields=['interfaceid'])
+                        break
+
+        for netbox_hostinterface in netbox_hostinterfaces:
+            netbox_hostinterface.update_sync_info(success=True, message='')
+
+        return True
 
     def sanitize_string(self, input_str, replacement='_'):
         """

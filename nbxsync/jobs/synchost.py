@@ -95,9 +95,12 @@ class SyncHostJob:
             # - interface_type (defaults should be synced first)
             # - type (group snmp, agent, jmx, etc)
             # - id
-            hostinterfaces_sorted = sorted(all_objects['hostinterfaces'], key=lambda hostinterface: (-int(hostinterface.interface_type == 1), hostinterface.type, hostinterface.id))
-            for hostinterface in hostinterfaces_sorted:
-                safe_sync(HostInterfaceSync, hostinterface, extra_args={'hostid': assignment.hostid})
+            # Zabbix >= 8.0 has no hostinterface.create/update anymore: the whole set is pushed via host.update
+            handled = run_zabbix_operation(HostSync, assignment, 'sync_hostinterfaces', extra_args={'all_objects': all_objects}) if assignment.hostid else False
+            if handled is not True:
+                hostinterfaces_sorted = sorted(all_objects['hostinterfaces'], key=lambda hostinterface: (-int(hostinterface.interface_type == 1), hostinterface.type, hostinterface.id))
+                for hostinterface in hostinterfaces_sorted:
+                    safe_sync(HostInterfaceSync, hostinterface, extra_args={'hostid': assignment.hostid})
 
             safe_sync(HostSync, assignment, extra_args={'all_objects': all_objects})
 

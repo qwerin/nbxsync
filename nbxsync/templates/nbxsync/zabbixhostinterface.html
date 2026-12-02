@@ -136,6 +136,10 @@
                                 <td>{{ object.snmp_max_repetitions }}</td>
                             </tr>
                         {% endif %}
+                        <tr>
+                            <td>SNMP Retries</td>
+                            <td>{{ object.snmp_retries }}</td>
+                        </tr>
                         {% if object.snmp_version == ZabbixHostInterfaceSNMPVersionChoices.SNMPV3 %}
                             <tr>
                                 <td>SNMPv3 Context name</td>

@@ -138,18 +138,24 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
+  // Remember the type, so we know whether the current port was the *previous* type's default
+  let previousType = typeField?.value;
+
   const onTypeChangePort = () => {
     const defaultPortValue = getDefaultPort(typeField.value);
+    const previousDefault = getDefaultPort(previousType);
+    previousType = typeField.value;
+
     if (defaultPortValue == null) {
       useDefaultPortCheckbox.checked = false;
       portField.readOnly = false;
       return;
     }
-    if (useDefaultPortCheckbox.checked) {
+    // Follow the default when: 'Use default' is ticked, the port is empty, or it still holds the old type's default
+    if (useDefaultPortCheckbox.checked || !portField.value || (previousDefault != null && valuesEqual(portField.value, previousDefault))) {
       applyDefaultPortAndReadOnly();
     } else {
       portField.readOnly = false;
-      if (!portField.value) applyDefaultPortAndReadOnly();
     }
   };
 
@@ -160,17 +166,21 @@ document.addEventListener('DOMContentLoaded', () => {
     toggleSNMPV3SecurityLevelFields();
     toggleIPMIVisibility();
     updateTLSFieldVisibility();
-    if (!portField.value) applyDefaultPortAndReadOnly();
+    previousType = typeField?.value;
+    const defaultPortValue = getDefaultPort(typeField?.value);
+    // Empty port, or (editing) a port equal to the type's default: tick 'Use default'
+    if (!portField.value || (defaultPortValue != null && valuesEqual(portField.value, defaultPortValue))) applyDefaultPortAndReadOnly();
   }, 0);
 
   // --- Event listeners ---
   useIpField?.addEventListener('change', toggleAddressFields);
-  typeField?.addEventListener('change', () => {
+  const onTypeChange = () => {
     toggleSNMPVersionVisibility();
     toggleIPMIVisibility();
     updateTLSFieldVisibility();
     onTypeChangePort();
-  });
+  };
+  typeField?.addEventListener('change', onTypeChange);
   snmpVersionField?.addEventListener('change', toggleSNMPVersionVisibility);
   snmpv3securitylevelField?.addEventListener('change', toggleSNMPV3SecurityLevelFields);
   tlsacceptField?.addEventListener('change', updateTLSFieldVisibility);

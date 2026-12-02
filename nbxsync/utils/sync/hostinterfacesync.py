@@ -1,6 +1,8 @@
 from ipam.models import IPAddress
 from nbxsync.models import ZabbixServerAssignment
 
+from nbxsync.utils.zabbixversion import supports_snmp_retries
+
 from .syncbase import ZabbixSyncBase
 
 
@@ -56,6 +58,9 @@ class HostInterfaceSync(ZabbixSyncBase):
             if self.obj.snmp_version in [2, 3]:
                 snmp_dict['max_repetitions'] = self.obj.snmp_max_repetitions
 
+            if supports_snmp_retries(self.api):
+                snmp_dict['retries'] = str(self.obj.snmp_retries)
+
             if self.obj.snmp_version == 3:
                 snmp_authpass_macro = getattr(self.pluginsettings.snmpconfig, 'snmp_authpass', '{$SNMPV3_AUTHPASS}')
                 snmp_privpass_macro = getattr(self.pluginsettings.snmpconfig, 'snmp_privpass', '{$SNMPV3_PRIVPASS}')
@@ -104,21 +109,29 @@ class HostInterfaceSync(ZabbixSyncBase):
             # SNMP handling
             snmp_data = data.get('details', {})
             if self.obj.type == 2:  # SNMP
-                self.obj.snmp_version = snmp_data.get('version', self.obj.snmp_version)
-                self.obj.snmp_usebulk = snmp_data.get('bulk', 1) == 1
+                # Zabbix returns all 'details' values as strings
+                def _int(key, default=None):
+                    value = snmp_data.get(key)
+                    return int(value) if value not in (None, '') else default
+
+                self.obj.snmp_version = _int('version', self.obj.snmp_version)
+                self.obj.snmp_usebulk = _int('bulk', 1) == 1
 
                 if self.obj.snmp_version in [1, 2]:
                     self.obj.snmp_community = snmp_data.get('community', '')
 
                 if self.obj.snmp_version in [2, 3]:
-                    self.obj.snmp_max_repetitions = int(data.get('max_repetitions', 10))
+                    self.obj.snmp_max_repetitions = _int('max_repetitions', 10)
+
+                if 'retries' in snmp_data:
+                    self.obj.snmp_retries = _int('retries', 5)
 
                 if self.obj.snmp_version == 3:
-                    self.obj.snmpv3_context_name = snmp_data.get('context_name', '')
-                    self.obj.snmpv3_security_name = snmp_data.get('security_name', '')
-                    self.obj.snmpv3_security_level = snmp_data.get('securitylevel')
-                    self.obj.snmpv3_authentication_protocol = snmp_data.get('authprotocol')
-                    self.obj.snmpv3_privacy_protocol = snmp_data.get('privprotocol')
+                    self.obj.snmpv3_context_name = snmp_data.get('contextname', '')
+                    self.obj.snmpv3_security_name = snmp_data.get('securityname', '')
+                    self.obj.snmpv3_security_level = _int('securitylevel')
+                    self.obj.snmpv3_authentication_protocol = _int('authprotocol')
+                    self.obj.snmpv3_privacy_protocol = _int('privprotocol')
 
                     # Optional passphrases are Zabbix macros, don't overwrite them unless required
                     # self.obj.snmpv3_authentication_passphrase = snmp_data.get('authpassphrase', '')

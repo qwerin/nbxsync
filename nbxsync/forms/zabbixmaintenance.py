@@ -8,11 +8,12 @@ from utilities.forms.widgets import DateTimePicker
 
 from nbxsync.choices import ZabbixMaintenanceTagsEvalChoices, ZabbixMaintenanceTypeChoices
 from nbxsync.models import ZabbixMaintenance, ZabbixServer
+from nbxsync.forms.mixins import FormDefaultsMixin
 
 __all__ = ('ZabbixMaintenanceForm', 'ZabbixMaintenanceFilterForm', 'ZabbixMaintenanceBulkEditForm')
 
 
-class ZabbixMaintenanceForm(NetBoxModelForm):
+class ZabbixMaintenanceForm(FormDefaultsMixin, NetBoxModelForm):
     zabbixserver = DynamicModelChoiceField(queryset=ZabbixServer.objects.all(), required=True, selector=True, label=_('Zabbix Server'))
     name = forms.CharField(label=_('Name'), max_length=512, required=True)
     description = forms.CharField(label=_('Description'), required=False, widget=forms.Textarea(attrs={'rows': 1, 'cols': 40}))

@@ -10,11 +10,12 @@ from virtualization.models import VirtualMachine
 
 from nbxsync.constants.assignment_type_to_field import ASSIGNMENT_TYPE_TO_FIELD_MAINTENANCE
 from nbxsync.models import ZabbixHostgroup, ZabbixMaintenance, ZabbixMaintenanceObjectAssignment
+from nbxsync.forms.mixins import FormDefaultsMixin
 
 __all__ = ('ZabbixMaintenanceObjectAssignmentForm', 'ZabbixMaintenanceObjectAssignmentFilterForm', 'ZabbixMaintenanceObjectAssignmentBulkEditForm')
 
 
-class ZabbixMaintenanceObjectAssignmentForm(NetBoxModelForm):
+class ZabbixMaintenanceObjectAssignmentForm(FormDefaultsMixin, NetBoxModelForm):
     zabbixmaintenance = DynamicModelChoiceField(queryset=ZabbixMaintenance.objects.all(), required=True, selector=True, label=_('Zabbix Maintenance'))
     zabbixhostgroup = DynamicModelChoiceField(queryset=ZabbixHostgroup.objects.all(), required=False, selector=True, query_params={'is_template': False}, label=_('Zabbix Hostgroup'), help_text=_('Static only, no templated hostgroups'))
     device = DynamicModelChoiceField(queryset=Device.objects.all(), required=False, selector=True, label=_('Device'))

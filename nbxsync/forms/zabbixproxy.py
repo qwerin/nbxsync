@@ -11,11 +11,12 @@ from nbxsync.forms import MultiIPWidget
 from nbxsync.forms.fields import MultiIPField
 from nbxsync.models import ZabbixProxy, ZabbixProxyGroup, ZabbixServer
 from nbxsync.models.zabbixproxy import default_tls_accept
+from nbxsync.forms.mixins import FormDefaultsMixin
 
 __all__ = ('ZabbixProxyForm', 'ZabbixProxyFilterForm', 'ZabbixProxyBulkEditForm')
 
 
-class ZabbixProxyForm(NetBoxModelForm):
+class ZabbixProxyForm(FormDefaultsMixin, NetBoxModelForm):
     zabbixserver = DynamicModelChoiceField(queryset=ZabbixServer.objects.all(), required=True, selector=False, label=_('Zabbix Server'))
     proxygroup = DynamicModelChoiceField(queryset=ZabbixProxyGroup.objects.all(), required=False, selector=True, label=_('Proxy Group'), query_params={'zabbixserver_id': '$zabbixserver'})
     local_port = forms.IntegerField(initial=10051, required=False, validators=[MinValueValidator(0), MaxValueValidator(65535)], help_text='Enter a valid IP port number (0-65535)')

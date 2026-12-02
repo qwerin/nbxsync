@@ -19,6 +19,8 @@ class ZabbixProxyGroup(SyncInfoModel, NetBoxModel):
 
     prerequisite_models = ('nbxsync.ZabbixServer',)
 
+    clone_fields = ('zabbixserver', 'description', 'failover_delay', 'min_online')
+
     class Meta:
         verbose_name = 'Zabbix Proxy Group'
         verbose_name_plural = 'Zabbix Proxy Groups'

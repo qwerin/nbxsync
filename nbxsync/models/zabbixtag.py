@@ -11,6 +11,8 @@ class ZabbixTag(NetBoxModel):
     tag = models.CharField(max_length=255, blank=False)
     value = models.TextField(blank=True)
 
+    clone_fields = ('description', 'tag', 'value')
+
     class Meta:
         verbose_name = 'Zabbix Tag'
         verbose_name_plural = 'Zabbix Tags'

@@ -9,11 +9,12 @@ from utilities.forms.widgets import DatePicker, TimePicker
 
 from nbxsync.choices import ZabbixTimePeriodDayofWeekChoices, ZabbixTimePeriodDayofWeekOptionChoices, ZabbixTimePeriodMonthChoices, ZabbixTimePeriodMonthDateChoices, ZabbixTimePeriodTypeChoices
 from nbxsync.models import ZabbixMaintenance, ZabbixMaintenancePeriod
+from nbxsync.forms.mixins import FormDefaultsMixin
 
 __all__ = ('ZabbixMaintenancePeriodForm', 'ZabbixMaintenancePeriodFilterForm', 'ZabbixMaintenancePeriodBulkEditForm')
 
 
-class ZabbixMaintenancePeriodForm(NetBoxModelForm):
+class ZabbixMaintenancePeriodForm(FormDefaultsMixin, NetBoxModelForm):
     zabbixmaintenance = DynamicModelChoiceField(queryset=ZabbixMaintenance.objects.all(), required=True, selector=True, label=_('Maintenance'))
     days = forms.IntegerField(required=True, min_value=0, label=_('Days'))
     hours = forms.IntegerField(required=True, min_value=0, max_value=23, help_text=_('Between 0 and 23 hours'), label=_('Hours'))

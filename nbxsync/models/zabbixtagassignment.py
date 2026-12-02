@@ -23,6 +23,8 @@ class ZabbixTagAssignment(NetBoxModel):
     assigned_object = GenericForeignKey(ct_field='assigned_object_type', fk_field='assigned_object_id')
     zabbixconfigurationgroup = models.ForeignKey('nbxsync.ZabbixConfigurationGroup', on_delete=models.SET_NULL, blank=True, null=True)
 
+    clone_fields = ('zabbixtag', 'zabbixconfigurationgroup')
+
     class Meta:
         verbose_name = 'Zabbix Tag Assignment'
         verbose_name_plural = 'Zabbix Tag Assignments'

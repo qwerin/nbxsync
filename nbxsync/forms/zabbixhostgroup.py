@@ -6,11 +6,12 @@ from utilities.forms.fields import DynamicModelChoiceField, TagFilterField, CSVM
 from utilities.forms.rendering import FieldSet
 
 from nbxsync.models import ZabbixHostgroup, ZabbixServer
+from nbxsync.forms.mixins import FormDefaultsMixin
 
 __all__ = ('ZabbixHostgroupForm', 'ZabbixHostgroupFilterForm', 'ZabbixHostgroupBulkEditForm', 'ZabbixHostgroupBulkImportForm')
 
 
-class ZabbixHostgroupForm(NetBoxModelForm):
+class ZabbixHostgroupForm(FormDefaultsMixin, NetBoxModelForm):
     name = forms.CharField(label=_('Name'), max_length=200, required=True)
     value = forms.CharField(label=_('Value'), max_length=200, required=True)
     groupid = forms.IntegerField(label=_('Host Hostgroup ID'), required=False)

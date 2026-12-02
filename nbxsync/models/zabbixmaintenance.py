@@ -20,6 +20,8 @@ class ZabbixMaintenance(SyncInfoModel, NetBoxModel):
     tags_evaltype = models.PositiveSmallIntegerField(choices=ZabbixMaintenanceTagsEvalChoices, default=ZabbixMaintenanceTagsEvalChoices.AND_OR)
     automatic = models.BooleanField(default=False)
 
+    clone_fields = ('zabbixserver', 'description', 'maintenance_type', 'tags_evaltype')
+
     class Meta:
         verbose_name = 'Zabbix Maintenance window'
         verbose_name_plural = 'Zabbix Maintenance windows'

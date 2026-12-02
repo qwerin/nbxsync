@@ -14,6 +14,8 @@ class ZabbixHostgroup(NetBoxModel):
     description = models.CharField(max_length=512, blank=True)
     value = models.TextField(blank=True)
 
+    clone_fields = ('zabbixserver', 'description')
+
     class Meta:
         verbose_name = 'Zabbix Hostgroup'
         verbose_name_plural = 'Zabbix Hostgroups'

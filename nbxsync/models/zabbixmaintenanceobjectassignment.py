@@ -18,6 +18,8 @@ class ZabbixMaintenanceObjectAssignment(NetBoxModel):
     assigned_object_id = models.PositiveBigIntegerField(blank=True, null=True)
     assigned_object = GenericForeignKey(ct_field='assigned_object_type', fk_field='assigned_object_id')
 
+    clone_fields = ('zabbixmaintenance',)
+
     class Meta:
         verbose_name = 'Zabbix Maintenance Object Assignment'
         verbose_name_plural = 'Zabbix Maintenance Object Assignments'

@@ -12,13 +12,14 @@ from virtualization.models import VirtualMachine
 from nbxsync.choices import ZabbixHostInventoryModeChoices
 from nbxsync.constants.assignment_type_to_field import ASSIGNMENT_TYPE_TO_FIELD_NBOBJS
 from nbxsync.models import ZabbixHostInventory
+from nbxsync.forms.mixins import FormDefaultsMixin
 
 __all__ = ('ZabbixHostInventoryForm', 'ZabbixHostInventoryFilterForm', 'ZabbixHostInventoryBulkEditForm')
 
 logger = logging.getLogger(__name__)
 
 
-class ZabbixHostInventoryForm(NetBoxModelForm):
+class ZabbixHostInventoryForm(FormDefaultsMixin, NetBoxModelForm):
     inventory_mode = forms.TypedChoiceField(choices=ZabbixHostInventoryModeChoices, coerce=int, initial=ZabbixHostInventoryModeChoices.MANUAL, label=_('Inventory mode'), required=True)
     # inventory_mode = forms.IntegerField(required=False)
     alias = forms.CharField(required=False, label=_('Alias'))

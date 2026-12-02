@@ -6,6 +6,7 @@ from utilities.forms.fields import TagFilterField
 from utilities.forms.rendering import FieldSet
 
 from nbxsync.models import ZabbixTag
+from nbxsync.forms.mixins import FormDefaultsMixin
 
 
 __all__ = (
@@ -15,7 +16,7 @@ __all__ = (
 )
 
 
-class ZabbixTagForm(NetBoxModelForm):
+class ZabbixTagForm(FormDefaultsMixin, NetBoxModelForm):
     name = forms.CharField(label=_('Name'), max_length=512, required=True)
     description = forms.CharField(label=_('Description'), max_length=512, required=False)
     tag = forms.CharField(label=_('Tag'), max_length=255, required=True)

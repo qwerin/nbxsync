@@ -22,6 +22,8 @@ class ZabbixServerAssignment(SyncInfoModel, NetBoxModel):
     zabbixconfigurationgroup = models.ForeignKey('nbxsync.ZabbixConfigurationGroup', on_delete=models.SET_NULL, blank=True, null=True)
     sync_enabled = models.BooleanField(default=True)
 
+    clone_fields = ('zabbixserver', 'zabbixproxy', 'zabbixproxygroup', 'zabbixconfigurationgroup', 'sync_enabled')
+
     class Meta:
         verbose_name = 'Zabbix Server Assignment'
         verbose_name_plural = 'Zabbix Server Assignments'

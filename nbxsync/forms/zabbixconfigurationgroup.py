@@ -7,11 +7,12 @@ from utilities.forms.rendering import FieldSet
 
 
 from nbxsync.models import ZabbixConfigurationGroup
+from nbxsync.forms.mixins import FormDefaultsMixin
 
 __all__ = ('ZabbixConfigurationGroupForm', 'ZabbixConfigurationGroupFilterForm', 'ZabbixConfigurationGroupBulkImportForm', 'ZabbixConfigurationGroupBulkEditForm')
 
 
-class ZabbixConfigurationGroupForm(NetBoxModelForm):
+class ZabbixConfigurationGroupForm(FormDefaultsMixin, NetBoxModelForm):
     name = forms.CharField(label=_('Name'), max_length=200, required=True)
     description = forms.CharField(label=_('Description'), max_length=200, required=False)
 

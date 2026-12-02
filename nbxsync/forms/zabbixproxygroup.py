@@ -6,12 +6,13 @@ from utilities.forms.fields import DynamicModelChoiceField, TagFilterField
 from utilities.forms.rendering import FieldSet
 
 from nbxsync.models import ZabbixProxyGroup, ZabbixServer
+from nbxsync.forms.mixins import FormDefaultsMixin
 
 
 __all__ = ('ZabbixProxyGroupForm', 'ZabbixProxyGroupFilterForm', 'ZabbixProxyGroupBulkEditForm')
 
 
-class ZabbixProxyGroupForm(NetBoxModelForm):
+class ZabbixProxyGroupForm(FormDefaultsMixin, NetBoxModelForm):
     zabbixserver = DynamicModelChoiceField(queryset=ZabbixServer.objects.all(), required=True, selector=True, label=_('Zabbix Server'))
     name = forms.CharField(required=True, label=_('Name'))
     description = forms.CharField(label=_('Description'), required=False, widget=forms.Textarea(attrs={'rows': 1, 'cols': 40}))

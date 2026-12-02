@@ -9,11 +9,12 @@ from utilities.forms.rendering import FieldSet
 from nbxsync.choices import HostInterfaceRequirementChoices
 from nbxsync.models import ZabbixServer, ZabbixTemplate
 from nbxsync.models.zabbixtemplate import default_interfacerequirement
+from nbxsync.forms.mixins import FormDefaultsMixin
 
 __all__ = ('ZabbixTemplateForm', 'ZabbixTemplateFilterForm', 'ZabbixTemplateBulkImportForm', 'ZabbixTemplateBulkEditForm')
 
 
-class ZabbixTemplateForm(NetBoxModelForm):
+class ZabbixTemplateForm(FormDefaultsMixin, NetBoxModelForm):
     name = forms.CharField(label=_('Name'), max_length=200, required=True)
     zabbixserver = DynamicModelChoiceField(queryset=ZabbixServer.objects.all(), required=True, selector=True, label=_('Zabbix Server'))
     templateid = forms.IntegerField(label='Template ID')

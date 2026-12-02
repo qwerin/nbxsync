@@ -144,6 +144,8 @@ class nbxSync(PluginConfig):
         'objtag_id': 'nb_id',
         'custom_field_hostname': '',
         'custom_field_display_name': '',
+        'form_defaults': {},
+        'default_zabbixserver': '',
     }
     queues = []
     validated_config = None

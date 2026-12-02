@@ -19,6 +19,8 @@ class ZabbixTemplateAssignment(NetBoxModel):
 
     prerequisite_models = ('nbxsync.ZabbixTemplate',)
 
+    clone_fields = ('zabbixtemplate', 'zabbixconfigurationgroup')
+
     class Meta:
         verbose_name = 'Zabbix Template Assignment'
         verbose_name_plural = 'Zabbix Template Assignments'

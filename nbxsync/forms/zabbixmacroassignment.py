@@ -11,12 +11,13 @@ from virtualization.models import Cluster, ClusterType, VirtualMachine
 
 from nbxsync.constants.assignment_type_to_field import ASSIGNMENT_TYPE_TO_FIELD
 from nbxsync.models import ZabbixMacro, ZabbixMacroAssignment, ZabbixConfigurationGroup
+from nbxsync.forms.mixins import FormDefaultsMixin
 
 __all__ = ('ZabbixMacroAssignmentForm', 'ZabbixMacroAssignmentFilterForm', 'ZabbixMacroAssignmentBulkEditForm')
 logger = logging.getLogger(__name__)
 
 
-class ZabbixMacroAssignmentForm(NetBoxModelForm):
+class ZabbixMacroAssignmentForm(FormDefaultsMixin, NetBoxModelForm):
     zabbixmacro = DynamicModelChoiceField(queryset=ZabbixMacro.objects.all(), required=True, selector=True, label=_('Zabbix Macro'))
     value = forms.CharField(label=_('Value'), max_length=2048, required=False)
     device = DynamicModelChoiceField(queryset=Device.objects.all(), required=False, selector=True, label=_('Device'))

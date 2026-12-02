@@ -29,6 +29,8 @@ class ZabbixMacroAssignment(SyncInfoModel, NetBoxModel):
 
     parent = models.ForeignKey('self', null=True, blank=True, related_name='children', on_delete=models.SET_NULL)
 
+    clone_fields = ('zabbixmacro', 'is_regex', 'context', 'value', 'zabbixconfigurationgroup')
+
     class Meta:
         verbose_name = 'Zabbix Macro Assignment'
         verbose_name_plural = 'Zabbix Macro Assignments'

@@ -11,12 +11,13 @@ from virtualization.models import Cluster, ClusterType, VirtualMachine
 
 from nbxsync.constants.assignment_type_to_field import ASSIGNMENT_TYPE_TO_FIELD, ASSIGNMENT_TYPE_TO_FIELD_NBOBJS
 from nbxsync.models import ZabbixHostgroup, ZabbixHostgroupAssignment, ZabbixConfigurationGroup
+from nbxsync.forms.mixins import FormDefaultsMixin
 
 __all__ = ('ZabbixHostgroupAssignmentForm', 'ZabbixHostgroupAssignmentFilterForm', 'ZabbixHostgroupAssignmentBulkEditForm')
 logger = logging.getLogger(__name__)
 
 
-class ZabbixHostgroupAssignmentForm(NetBoxModelForm):
+class ZabbixHostgroupAssignmentForm(FormDefaultsMixin, NetBoxModelForm):
     zabbixhostgroup = DynamicModelChoiceField(queryset=ZabbixHostgroup.objects.all(), required=True, selector=True, label=_('Zabbix Hostgroup'))
     device = DynamicModelChoiceField(queryset=Device.objects.all(), required=False, selector=True, label=_('Device'))
     virtualdevicecontext = DynamicModelChoiceField(queryset=VirtualDeviceContext.objects.all(), required=False, selector=True, label=_('Virtual Device Context'))

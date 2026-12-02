@@ -12,12 +12,13 @@ from virtualization.models import Cluster, ClusterType, VirtualMachine
 from nbxsync.constants.assignment_type_to_field import ASSIGNMENT_TYPE_TO_FIELD
 from nbxsync.models import ZabbixTag, ZabbixTagAssignment, ZabbixConfigurationGroup
 from nbxsync.utils import get_assigned_zabbixobjects
+from nbxsync.forms.mixins import FormDefaultsMixin
 
 __all__ = ('ZabbixTagAssignmentForm', 'ZabbixTagAssignmentFilterForm', 'ZabbixTagAssignmentBulkEditForm')
 logger = logging.getLogger(__name__)
 
 
-class ZabbixTagAssignmentForm(NetBoxModelForm):
+class ZabbixTagAssignmentForm(FormDefaultsMixin, NetBoxModelForm):
     zabbixtag = DynamicModelChoiceField(queryset=ZabbixTag.objects.all(), required=True, selector=True, label=_('Zabbix Tag'))
     device = DynamicModelChoiceField(queryset=Device.objects.all(), required=False, selector=True, label=_('Device'))
     virtualdevicecontext = DynamicModelChoiceField(queryset=VirtualDeviceContext.objects.all(), required=False, selector=True, label=_('Virtual Device Context'))

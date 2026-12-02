@@ -10,12 +10,13 @@ from utilities.forms.rendering import FieldSet, TabbedGroups
 from nbxsync.choices import ZabbixMacroTypeChoices
 from nbxsync.constants.assignment_type_to_field import ASSIGNMENT_TYPE_TO_FIELD
 from nbxsync.models import ZabbixMacro, ZabbixServer, ZabbixTemplate
+from nbxsync.forms.mixins import FormDefaultsMixin
 
 __all__ = ('ZabbixMacroForm', 'ZabbixMacroFilterForm', 'ZabbixMacroBulkEditForm')
 logger = logging.getLogger(__name__)
 
 
-class ZabbixMacroForm(NetBoxModelForm):
+class ZabbixMacroForm(FormDefaultsMixin, NetBoxModelForm):
     macro = forms.CharField(label=_('Macro'), max_length=200, required=True)
     type = forms.ChoiceField(label=_('Macro Type'), choices=ZabbixMacroTypeChoices.choices)
     zabbixserver = DynamicModelChoiceField(queryset=ZabbixServer.objects.all(), required=False, selector=True, label=_('Zabbix Server'))

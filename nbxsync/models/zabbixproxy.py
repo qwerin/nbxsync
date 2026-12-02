@@ -52,6 +52,32 @@ class ZabbixProxy(SyncInfoModel, NetBoxModel):
 
     prerequisite_models = ('nbxsync.ZabbixServer',)
 
+    clone_fields = (
+        'zabbixserver',
+        'proxygroup',
+        'local_port',
+        'operating_mode',
+        'description',
+        'port',
+        'allowed_addresses',
+        'tls_connect',
+        'tls_accept',
+        'tls_issuer',
+        'tls_subject',
+        'tls_psk_identity',
+        'custom_timeouts',
+        'timeout_zabbix_agent',
+        'timeout_simple_check',
+        'timeout_snmp_agent',
+        'timeout_external_check',
+        'timeout_db_monitor',
+        'timeout_http_agent',
+        'timeout_ssh_agent',
+        'timeout_telnet_agent',
+        'timeout_script',
+        'timeout_browser',
+    )
+
     class Meta:
         verbose_name = 'Zabbix Proxy'
         verbose_name_plural = 'Zabbix Proxies'

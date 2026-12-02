@@ -6,6 +6,7 @@ from utilities.forms.fields import TagFilterField
 from utilities.forms.rendering import FieldSet
 
 from nbxsync.models import ZabbixServer
+from nbxsync.forms.mixins import FormDefaultsMixin
 
 __all__ = ('ZabbixServerForm', 'ZabbixServerFilterForm', 'ZabbixServerBulkImportForm', 'ZabbixServerBulkEditForm')
 
@@ -17,7 +18,7 @@ BOOLEAN_WITH_BLANK_CHOICES = (
 )
 
 
-class ZabbixServerForm(NetBoxModelForm):
+class ZabbixServerForm(FormDefaultsMixin, NetBoxModelForm):
     name = forms.CharField(label=_('Name'), max_length=200, required=True)
     description = forms.CharField(label=_('Description'), required=False, widget=forms.Textarea(attrs={'rows': 1, 'cols': 40}))
     url = forms.URLField(label=_('URL'), max_length=200, required=True)

@@ -1,4 +1,4 @@
-from typing import Dict, List, Tuple
+from typing import Any, Dict, List, Tuple
 
 from django.apps import apps
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -191,6 +191,19 @@ class PluginSettingsModel(BaseModel):
 
     custom_field_hostname: str = Field(default='')
     custom_field_display_name: str = Field(default='')
+
+    # Form pre-fill: {'<model name>': {'<field>': <value>}}, e.g. {'zabbixhostinterface': {'snmp_version': 3}}
+    form_defaults: Dict[str, Dict[str, Any]] = Field(default_factory=dict)
+    # Name of the Zabbix Server preselected in forms when it can't be derived otherwise
+    default_zabbixserver: str = Field(default='')
+
+    @field_validator('form_defaults', mode='before')
+    def normalize_form_defaults(cls, v):
+        if v is None:
+            return {}
+        if not isinstance(v, dict):
+            raise ValueError('form_defaults must be a mapping of model name to field defaults')
+        return {str(model).lower(): dict(fields or {}) for model, fields in v.items()}
 
 
 # Helper function
